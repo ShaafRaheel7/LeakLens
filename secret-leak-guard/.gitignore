@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.pyc
+
+# Virtual environment
+.venv/
+venv/
+
+# Environment variables
+.env
+.env.*
+
+# ML models and generated data
+*.joblib
+*.pkl
+data/generated/
+
+# IDE
+.vscode/
+
+# Testing
+.pytest_cache/data/**/combined_dataset.csv
