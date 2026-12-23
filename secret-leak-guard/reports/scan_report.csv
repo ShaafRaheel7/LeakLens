@@ -1,0 +1,3 @@
+file,line,variable,masked_secret,severity,confidence
+test_repo\config.py,2,API_KEY,sk-1*********************mnop,HIGH,91.24
+test_repo\config.py,3,PASSWORD,MySu*****************123!,HIGH,90.99

@@ -1,0 +1,22 @@
+{
+    "scan_date": "2026-12-23T12:11:29.494039",
+    "total_findings": 2,
+    "findings": [
+        {
+            "file": "test_repo\\config.py",
+            "line": 2,
+            "variable": "API_KEY",
+            "masked_secret": "sk-1*********************mnop",
+            "severity": "HIGH",
+            "confidence": 91.24
+        },
+        {
+            "file": "test_repo\\config.py",
+            "line": 3,
+            "variable": "PASSWORD",
+            "masked_secret": "MySu*****************123!",
+            "severity": "HIGH",
+            "confidence": 90.99
+        }
+    ]
+}
