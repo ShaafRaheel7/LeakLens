@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LeakLens Architecture Diagram</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #0d0d17 100%);
+            color: #e0e7ff;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 40px;
+            background: linear-gradient(135deg, #16c5e0 0%, #1a1a2e 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-size: 2.5rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .section {
+            margin-bottom: 60px;
+            padding: 30px;
+            background: rgba(17, 28, 40, 0.8);
+            border-radius: 16px;
+            border: 1px solid #263a4b;
+            backdrop-filter: blur(10px);
+        }
+
+        .section h2 {
+            color: #16c5e0;
+            margin-bottom: 25px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #263a4b;
+            font-size: 1.8rem;
+        }
+
+        .section h2::after {
+            content: '';
+            display: block;
+            width: 40px;
+            height: 3px;
+            background: linear-gradient(90deg, #16c5e0, #718096);
+            margin-top: 8px;
+        }
+
+        .flow-container {
+            min-height: 500px;
+            position: relative;
+        }
+
+        /* Node styles */
+        .node {
+            position: absolute;
+            width: 180px;
+            height: 80px;
+            background: linear-gradient(135deg, #1e3a5f 0%, #0d1b2a 100%);
+            border: 2px solid #16c5e0;
+            border-radius: 12px;
+            padding: 20px;
+            backdrop-filter: blur(5px);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            z-index: 10;
+        }
+
+        .node:hover {
+            border-color: #718096;
+            transform: translateY(-4px) scale(1.02);
+            box-shadow: 0 10px 30px rgba(22, 197, 224, 0.3);
+        }
+
+        .node.active {
+            border-color: #ff6b6b;
+            box-shadow: 0 0 20px rgba(255, 107, 107, 0.4);
+        }
+
+        .node-label {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #f5f7fa;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .node-desc {
+            font-size: 0.75rem;
+            color: #718096;
+            margin-top: 4px;
+            line-height: 1.3;
+        }
+
+        /* Edge styles */
+        .edge {
+            position: absolute;
+            background: linear-gradient(135deg, #16c5e0, #718096);
+            border-radius: 4px;
+            z-index: 1;
+        }
+
+        .edge-label {
+            position: absolute;
+            background: rgba(17, 28, 40, 0.9);
+            border: 1px solid #263a4b;
+            border-radius: 4px;
+            padding: 4px 8px;
+            font-size: 0.65rem;
+            color: #16c5e0;
+            min-width: 50px;
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        /* Repository input */
+        .repo-node {
+            left: 40px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 220px;
+        }
+
+        /* Intelligence engine */
+        .intel-node {
+            left: 280px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        /* Scanner */
+        .scanner-node {
+            left: 520px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        /* ML Model */
+        .ml-node {
+            left: 760px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        /* Output */
+        .output-node {
+            left: 1000px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 200px;
+        }
+
+        /* Sidebar info */
+        .sidebar {
+            position: absolute;
+            right: 40px;
+            top: 40px;
+            background: rgba(17, 28, 40, 0.95);
+            border: 1px solid #263a4b;
+            border-radius: 12px;
+            padding: 25px;
+            width: 300px;
+            max-height: calc(100vh - 80px);
+            overflow-y: auto;
+        }
+
+        .sidebar h3 {
+            color: #16c5e0;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #263a4b;
+            font-size: 1.2rem;
+        }
+
+        .sidebar-item {
+            margin-bottom: 15px;
+        }
+
+        .sidebar-item strong {
+            color: #f5f7fa;
+        }
+
+        .sidebar-item span {
+            color: #718096;
+            font-size: 0.85rem;
+        }
+
+        .tech-badge {
+            display: inline-block;
+            padding: 3px 8px;
+            background: #16c5e0;
+            color: #0f0f23;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            margin-right: 4px;
+            margin-bottom: 4px;
+            font-weight: 600;
+        }
+
+        .tech-badge.python { background: #3776ab; }
+        .tech-badge.javascript { background: #f7df1e; color: #000; }
+        .tech-badge.typescript { background: #3178c6; }
+        .tech-badge.java { background: #f89820; }
+        .tech-badge.python { background: #3776ab; }
+
+        @media (max-width: 1024px) {
+            .node {
+                width: 140px;
+                height: 60px;
+                padding: 12px;
+            }
+            .node-label { font-size: 0.8rem; }
+            .node-desc { font-size: 0.65rem; }
+            .repo-node { width: 180px; }
+            .output-node { width: 160px; }
+            .sidebar { display: none; }
+        }
+
+        @media (max-width: 768px) {
+            .flow-container {
+                min-height: 400px;
+            }
+            .node {
+                width: 100px;
+                height: 45px;
+                padding: 8px;
+            }
+            .repo-node { width: 140px; }
+            .output-node { width: 120px; }
+            h1 { font-size: 2rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>LeakLens Architecture</h1>
+
+        <div class="sidebar">
+            <h3>Project Overview</h3>
+            <div class="sidebar-item">
+                <strong>Tool Type:</strong> <span>AI-powered repository security analysis</span>
+            </div>
+            <div class="sidebar-item">
+                <strong>Primary Language:</strong> <span>Python</span>
+            </div>
+            <div class="sidebar-item">
+                <strong>Framework:</strong> <span>Streamlit</span>
+            </div>
+            <div class="sidebar-item">
+                <strong>Detection Method:</strong> <span>Regex patterns + ML model</span>
+            </div>
+            <div class="sidebar-item">
+                <strong>Supported Languages:</strong> <span>Python, JavaScript, TypeScript, Java, PHP, C#, Go</span>
+            </div>
+            <div class="sidebar-item">
+                <strong>Secret Patterns:</strong> <span>API keys, tokens, SSH keys, GitHub tokens, Stripe keys</span>
+            </div>
+        </div>
+
+        <div class="flow-container">
+            <!-- Repository Input -->
+            <div class="node repo-node">
+                <div class="node-label">📁 Repository Input</div>
+                <div class="node-desc">GitHub repository URL or local folder path</div>
+            </div>
+
+            <!-- Intelligence Engine -->
+            <div class="node intel-node">
+                <div class="node-label">🧠 Intelligence Engine</div>
+                <div class="node-desc">Analyzes code structure, patterns, and relationships</div>
+            </div>
+
+            <!-- Scanner -->
+            <div class="node scanner-node">
+                <div class="node-label">🔒 Scanner</div>
+                <div class="node-desc">Scans for exposed credentials and secrets</div>
+            </div>
+
+            <!-- ML Model -->
+            <div class="node ml-node">
+                <div class="node-label">🤖 ML Model</div>
+                <div class="node-desc">Classifies secret vs non-secret values</div>
+            </div>
+
+            <!-- Output/Visualization -->
+            <div class="node output-node">
+                <div class="node-label">📊 Dashboard</div>
+                <div class="node-desc">Streamlit web interface with reports</div>
+            </div>
+        </div>
+
+        <!-- Data Flow Arrows -->
+        <!-- Repository → Intelligence -->
+        <div class="edge" style="left: 200px; top: 70px; width: 80px; height: 40px; animation: pulse 2s infinite;">
+            <div class="edge-label">analyze_repository()</div>
+        </div>
+
+        <!-- Intelligence → Scanner -->
+        <div class="edge" style="left: 440px; top: 70px; width: 80px; height: 40px;">
+            <div class="edge-label">scan_repository()</div>
+        </div>
+
+        <!-- Scanner → ML Model -->
+        <div class="edge" style="left: 680px; top: 70px; width: 80px; height: 40px;">
+            <div class="edge-label">model.predict()</div>
+        </div>
+
+        <!-- ML Model → Dashboard -->
+        <div class="edge" style="left: 920px; top: 70px; width: 80px; height: 40px;">
+            <div class="edge-label">prepare_report()</div>
+        </div>
+
+        <!-- Intelligence → Dashboard (metadata) -->
+        <div class="edge" style="left: 340px; top: 200px; width: 100px; height: 40px;">
+            <div class="edge-label">generate_explanation()</div>
+        </div>
+
+        <!-- Intelligence → Workflow -->
+        <div class="edge" style="left: 340px; top: 300px; width: 120px; height: 40px;">
+            <div class="edge-label">generate_workflow()</div>
+        </div>
+
+        <!-- Scanner → Reports -->
+        <div class="edge" style="left: 680px; top: 250px; width: 80px; height: 40px;">
+            <div class="edge-label">prepare_report()</div>
+        </div>
+
+        <!-- Key Features Section -->
+        <div class="section" id="features">
+            <h2>Key Components</h2>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-top: 20px;">
+                <!-- Analyzer -->
+                <div style="background: rgba(30, 58, 95, 0.8); border: 1px solid #16c5e0; border-radius: 10px; padding: 20px; backdrop-filter: blur(5px);">
+                    <div style="font-size: 2rem; margin-bottom: 10px;">🔍</div>
+                    <h4>Analyzer Engine</h4>
+                    <p>Scans supported file types (.py, .js, .ts, .java, .php, .cs) and detects languages, frameworks, features, roles, routes, classes, functions, and dependencies using regex patterns.</p>
+                </div>
+                <!-- Relationships -->
+                <div style="background: rgba(30, 58, 95, 0.8); border: 1px solid #16c5e0; border-radius: 10px; padding: 20px; backdrop-filter: blur(5px);">
+                    <div style="font-size: 2rem; margin-bottom: 10px;">🔗</div>
+                    <h4>Relationship Analyzer</h4>
+                    <p>Uses AST parsing to analyze function call relationships within Python source files, mapping each function to its imports and dependencies.</p>
+                </div>
+                <!-- Workflow -->
+                <div style="background: rgba(30, 58, 95, 0.8); border: 1px solid #16c5e0; border-radius: 10px; padding: 20px; backdrop-filter: blur(5px);">
+                    <div style="font-size: 2rem; margin-bottom: 10px;">⚙️</div>
+                    <h4>Workflow Generator</h4>
+                    <p>Generates application workflow diagrams from detected important functions, showing interview session management, AI processing, and database interactions.</p>
+                </div>
+                <!-- Explanation -->
+                <div style="background: rgba(30, 58, 95, 0.8); border: 1px solid #16c5e0; border-radius: 10px; padding: 20px; backdrop-filter: blur(5px);">
+                    <div style="font-size: 2rem; margin-bottom: 10px;">📝</div>
+                    <h4>Code Explainer</h4>
+                    <p>Generates human-readable explanations including project purpose, intended users, main features, technology stack, and API routes based on analyzed code patterns.</p>
+                </div>
+                <!-- Scanner -->
+                <div style="background: rgba(30, 58, 95, 0.8); border: 1px solid #16c5e0; border-radius: 10px; padding: 20px; backdrop-filter: blur(5px);">
+                    <div style="font-size: 2rem; margin-bottom: 10px;">🔒</div>
+                    <h4>Secret Scanner</h4>
+                    <p>Identifies exposed credentials using regex patterns for API keys, AWS keys, GitHub tokens, Stripe keys, and private keys. Uses ML model for classification with entropy and context features.</p>
+                </div>
+                <!-- ML Features -->
+                <div style="background: rgba(30, 58, 95, 0.8); border: 1px solid #16c5e0; border-radius: 10px; padding: 20px; backdrop-filter: blur(5px);">
+                    <div style="font-size: 2rem; margin-bottom: 10px;">📊</div>
+                    <h4>Feature Engineering</h4>
+                    <p>Builds numeric features (length, entropy, uppercase/digit/special character ratios) and text features (combined value/variable/context) for ML classification. Includes placeholder detection.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Technology Stack -->
+        <div class="section" id="tech-stack">
+            <h2>Technology Stack</h2>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 15px; margin-top: 20px;">
+                <span class="tech-badge python">Python</span>
+                <span class="tech-badge javascript">JavaScript</span>
+                <span class="tech-badge typescript">TypeScript</span>
+                <span class="tech-badge java">Java</span>
+                <span class="tech-badge php">PHP</span>
+                <span class="tech-badge c#">C#</span>
+                <span style="background: #8b5cf6; color: #fff; border-radius: 4px; font-size: 0.7rem; margin: 2px;">Streamlit</span>
+                <span style="background: #ec4899; color: #fff; border-radius: 4px; font-size: 0.7rem; margin: 2px;">joblib</span>
+                <span style="background: #10b981; color: #fff; border-radius: 4px; font-size: 0.7rem; margin: 2px;">pandas</span>
+                <span style="background: #f59e0b; color: #fff; border-radius: 4px; font-size: 0.7rem; margin: 2px;">scikit-learn</span>
+                <span style="background: #ef4444; color: #fff; border-radius: 4px; font-size: 0.7rem; margin: 2px;">regex</span>
+            </div>
+        </div>
+
+        <!-- Data Flow Description -->
+        <div class="section" id="flow-desc">
+            <h2>Data Flow</h2>
+            <ol style="margin: 20px 0 0 20px; line-height: 2;">
+                <li><strong>Repository Input:</strong> User provides a GitHub URL or local path. The system clones or walks the directory.</li>
+                <li><strong>Analyzer Engine:</strong> Parses supported files, extracts languages, frameworks, features, roles, and dependencies using regex pattern matching.</li>
+                <li><strong>Relationship Analyzer:</strong> Parses Python files with AST to map function-call relationships and build a dependency graph.</li>
+                <li><strong>Secret Scanner:</strong> Scans all supported files for secret patterns using regex. Candidate values are extracted and feature-engineered.</li>
+                <li><strong>ML Model:</strong> Features are passed to a trained joblib classifier that predicts whether each candidate is a secret with confidence scores.</li>
+                <li><strong>Explainer:</strong> Generates human-readable analysis including project purpose, intended users, technology stack, API routes, and workflow.</li>
+                <li><strong>Dashboard:</strong> All results are displayed in a Streamlit web interface with security reports, repository intelligence, and visualization.</li>
+            </ol>
+        </div>
+    </div>
+
+    <script>
+        // Highlight active node on interaction
+        document.addEventListener('DOMContentLoaded', function() {
+            const nodes = document.querySelectorAll('.node');
+
+            nodes.forEach(node => {
+                node.addEventListener('click', function() {
+                    nodes.forEach(n => n.classList.remove('active'));
+                    this.classList.add('active');
+                });
+            });
+
+            // Auto-highlight on load
+            setTimeout(() => {
+                nodes[0].classList.add('active');
+            }, 500);
+        });
+    </script>
+</body>
+</html>
