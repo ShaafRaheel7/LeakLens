@@ -1,3 +1,4 @@
+import argparse
 import sys
 from pathlib import Path
 
@@ -128,7 +129,7 @@ def evaluate_seeds(df, X, y, groups, seeds=SEEDS):
     return per_subset
 
 
-def summarize_results(per_subset, seeds=SEEDS):
+def summarize_results(per_subset, seeds=SEEDS, experiment="baseline"):
     """Aggregate mean and spread (std, min, max) across seeds."""
     rows = []
     metric_keys = ["accuracy", "precision", "recall", "f1", "tn", "fp", "fn", "tp"]
@@ -139,6 +140,7 @@ def summarize_results(per_subset, seeds=SEEDS):
             continue
 
         row = {
+            "experiment": experiment,
             "subset": subset,
             "n_seeds": len(records),
             "seeds": ",".join(str(s) for s in seeds),
@@ -159,16 +161,36 @@ def summarize_results(per_subset, seeds=SEEDS):
 
 
 def main():
+    parser = argparse.ArgumentParser(
+        description="Evaluate the secret detection pipeline across 5 GroupShuffleSplit seeds."
+    )
+    parser.add_argument(
+        "--experiment",
+        default="baseline",
+        help="Experiment name to log in reports/experiments.csv (default: baseline).",
+    )
+    args = parser.parse_args()
+
     df = pd.read_csv(DATASET_PATH)
     X = build_features(df)
     y = df["label"]
     groups = df["group_id"]
 
     per_subset = evaluate_seeds(df, X, y, groups, seeds=SEEDS)
-    summary_df = summarize_results(per_subset, seeds=SEEDS)
+    summary_df = summarize_results(per_subset, seeds=SEEDS, experiment=args.experiment)
 
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    summary_df.to_csv(OUTPUT_PATH, index=False)
+    if OUTPUT_PATH.exists():
+        existing_df = pd.read_csv(OUTPUT_PATH)
+        if "experiment" in existing_df.columns:
+            existing_df = existing_df[existing_df["experiment"] != args.experiment]
+            combined_df = pd.concat([existing_df, summary_df], ignore_index=True)
+        else:
+            combined_df = summary_df
+    else:
+        combined_df = summary_df
+
+    combined_df.to_csv(OUTPUT_PATH, index=False)
 
     print(f"Saved evaluation results to {OUTPUT_PATH}")
     print(summary_df.to_string(index=False))

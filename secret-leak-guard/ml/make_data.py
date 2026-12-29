@@ -262,7 +262,8 @@ def extract_variable_name(text, start):
     matches = re.findall(
         r"""["']?([A-Za-z_][A-Za-z0-9_-]*)["']?
         \s*[:=]\s*["']?\s*$""",
-        before
+        before,
+        re.VERBOSE
     )
 
     if matches:
