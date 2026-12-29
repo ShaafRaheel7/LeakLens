@@ -5,7 +5,7 @@ from pathlib import Path
 import joblib
 import pandas as pd
 
-from ml.features import build_features
+from ml.features import build_candidate, build_features, normalize_file_extension
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -47,37 +47,46 @@ def extract_secrets(file_path):
             encoding="utf-8",
             errors="ignore"
         ) as file:
+            text = file.read()
 
-            for line_number, line in enumerate(file, 1):
+        offset = 0
+        for line_number, line in enumerate(text.splitlines(keepends=True), 1):
 
-                for pattern in SECRET_PATTERNS:
-                    matches = re.finditer(pattern, line)
+            for pattern in SECRET_PATTERNS:
+                matches = re.finditer(pattern, line)
 
-                    for match in matches:
-                        groups = match.groups()
+                for match in matches:
+                    groups = match.groups()
 
-                        if len(groups) >= 2:
-                            variable = groups[0]
-                            value = groups[1]
-                        else:
-                            variable = "Unknown"
-                            value = match.group(0)
+                    if len(groups) >= 2:
+                        variable = groups[0]
+                        value_start = offset + match.start(2)
+                        value_end = offset + match.end(2)
+                    else:
+                        variable = "Unknown"
+                        value_start = offset + match.start(0)
+                        value_end = offset + match.end(0)
 
-                        key = (line_number, value)
+                    candidate = build_candidate(
+                        text,
+                        value_start,
+                        value_end,
+                        file_path,
+                        variable_name=variable,
+                    )
 
-                        if key in seen:
-                            continue
+                    key = (line_number, candidate["value"])
 
-                        seen.add(key)
+                    if key in seen:
+                        continue
 
-                        findings.append({
-                            "value": value,
-                            "variable_name": variable,
-                            "file_extension": os.path.splitext(file_path)[1].lower(),
-                            "context": line.strip(),
-                            "file": file_path,
-                            "line": line_number
-                        })
+                    seen.add(key)
+
+                    candidate["file"] = str(file_path)
+                    candidate["line"] = line_number
+                    findings.append(candidate)
+
+            offset += len(line)
 
     except Exception as error:
         print(f"Could not read {file_path}: {error}")
@@ -99,7 +108,7 @@ def scan_repository(folder_path):
 
             file_path = os.path.join(root, filename)
 
-            extension = os.path.splitext(filename)[1].lower()
+            extension = normalize_file_extension(filename)
 
             if extension not in SUPPORTED_EXTENSIONS:
                 continue

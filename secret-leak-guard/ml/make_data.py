@@ -3,6 +3,7 @@ import csv
 import random
 import re
 import string
+import sys
 
 from pathlib import Path
 from datasets import load_dataset
@@ -13,6 +14,10 @@ from datasets import load_dataset
 # -----------------------------------------
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from ml.features import build_candidate, extract_variable_name
 
 OUTPUT_DIR = PROJECT_ROOT / "data" / "generated"
 
@@ -252,25 +257,6 @@ def generate_synthetic_data():
 # CREDDETX DATASET IMPORTER
 # -----------------------------------------
 
-def extract_variable_name(text, start):
-
-    # Look at the text immediately before a candidate
-    # to identify its assignment variable.
-
-    before = text[max(0, start - 200):start]
-
-    matches = re.findall(
-        r"""["']?([A-Za-z_][A-Za-z0-9_-]*)["']?
-        \s*[:=]\s*["']?\s*$""",
-        before,
-        re.VERBOSE
-    )
-
-    if matches:
-        return matches[-1]
-
-    return "UNKNOWN"
-
 
 def import_creddetx():
 
@@ -295,31 +281,22 @@ def import_creddetx():
 
         file_type = metadata.get("file_type", "unknown")
 
-        if file_type and not file_type.startswith("."):
-            file_type = "." + file_type
-
         # Extract positive secret spans
         for span in document.get("spans", []):
 
             start = span["start"]
             end = span["end"]
 
-            value = text[start:end].strip()
-
-            if not value:
+            candidate = build_candidate(text, start, end, file_type)
+            if not candidate["value"]:
                 continue
-
-            variable_name = extract_variable_name(
-                text,
-                start
-            )
 
             records.append(
                 create_record(
-                    value=value,
-                    variable_name=variable_name,
-                    file_extension=file_type,
-                    context=text[max(0, start - 100):min(len(text), end + 100)],
+                    value=candidate["value"],
+                    variable_name=candidate["variable_name"],
+                    file_extension=candidate["file_extension"],
+                    context=candidate["context"],
                     label=1,
                     source="CredDetX",
                     category=span.get("label", "UNKNOWN"),
@@ -333,22 +310,16 @@ def import_creddetx():
             start = negative["start"]
             end = negative["end"]
 
-            value = text[start:end].strip()
-
-            if not value:
+            candidate = build_candidate(text, start, end, file_type)
+            if not candidate["value"]:
                 continue
-
-            variable_name = extract_variable_name(
-                text,
-                start
-            )
 
             records.append(
                 create_record(
-                    value=value,
-                    variable_name=variable_name,
-                    file_extension=file_type,
-                    context=text[max(0, start - 100):min(len(text), end + 100)],
+                    value=candidate["value"],
+                    variable_name=candidate["variable_name"],
+                    file_extension=candidate["file_extension"],
+                    context=candidate["context"],
                     label=0,
                     source="CredDetX",
                     category=negative.get("kind", "UNKNOWN"),

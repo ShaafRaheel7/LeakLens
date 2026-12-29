@@ -202,6 +202,69 @@ def build_features(df):
 
 
 # -----------------------------------------
+# SHARED CANDIDATE BUILDER
+# -----------------------------------------
+
+CONTEXT_WINDOW = 100
+
+
+def normalize_file_extension(file_path_or_type):
+    """Normalize a file path or extension, treating .env and .env.* as '.env'."""
+    if not file_path_or_type:
+        return ".unknown"
+
+    name = Path(str(file_path_or_type)).name.lower()
+    if name == ".env" or name.startswith(".env."):
+        return ".env"
+
+    suffix = Path(name).suffix.lower()
+    if suffix:
+        return suffix
+
+    return name if name.startswith(".") else f".{name}"
+
+
+def extract_variable_name(text, start):
+    """Look immediately before a candidate span to identify its assignment variable."""
+    before = text[max(0, start - 200):start]
+
+    matches = re.findall(
+        r"""["']?([A-Za-z_][A-Za-z0-9_-]*)["']?
+        \s*[:=]\s*["']?\s*$""",
+        before,
+        re.VERBOSE,
+    )
+
+    if matches:
+        return matches[-1]
+
+    return "UNKNOWN"
+
+
+def build_candidate(
+    text,
+    start,
+    end,
+    file_path_or_type,
+    variable_name=None,
+    context_window=CONTEXT_WINDOW,
+):
+    """Build standardized value, variable_name, file_extension, and context fields."""
+    value = text[start:end].strip()
+    if variable_name is None:
+        variable_name = extract_variable_name(text, start)
+
+    context = text[max(0, start - context_window):min(len(text), end + context_window)]
+
+    return {
+        "value": value,
+        "variable_name": variable_name,
+        "file_extension": normalize_file_extension(file_path_or_type),
+        "context": context,
+    }
+
+
+# -----------------------------------------
 # QUICK TEST
 # -----------------------------------------
 
