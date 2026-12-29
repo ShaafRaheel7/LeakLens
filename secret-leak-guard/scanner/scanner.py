@@ -36,10 +36,56 @@ SECRET_PATTERNS = [
 ]
 
 
-def extract_secrets(file_path):
+def extract_secrets_from_text(text, file_path):
+    """Extract candidate secrets from source text using regex patterns."""
     findings = []
     seen = set()
 
+    offset = 0
+    for line_number, line in enumerate(text.splitlines(keepends=True), 1):
+
+        for pattern in SECRET_PATTERNS:
+            matches = re.finditer(pattern, line)
+
+            for match in matches:
+                groups = match.groups()
+
+                if len(groups) >= 2:
+                    variable = groups[0]
+                    value_start = offset + match.start(2)
+                    value_end = offset + match.end(2)
+                else:
+                    variable = "Unknown"
+                    value_start = offset + match.start(0)
+                    value_end = offset + match.end(0)
+
+                candidate = build_candidate(
+                    text,
+                    value_start,
+                    value_end,
+                    file_path,
+                    variable_name=variable,
+                )
+
+                key = (line_number, candidate["value"])
+
+                if key in seen:
+                    continue
+
+                seen.add(key)
+
+                candidate["file"] = str(file_path)
+                candidate["line"] = line_number
+                candidate["start"] = value_start
+                candidate["end"] = value_end
+                findings.append(candidate)
+
+        offset += len(line)
+
+    return findings
+
+
+def extract_secrets(file_path):
     try:
         with open(
             file_path,
@@ -49,49 +95,11 @@ def extract_secrets(file_path):
         ) as file:
             text = file.read()
 
-        offset = 0
-        for line_number, line in enumerate(text.splitlines(keepends=True), 1):
-
-            for pattern in SECRET_PATTERNS:
-                matches = re.finditer(pattern, line)
-
-                for match in matches:
-                    groups = match.groups()
-
-                    if len(groups) >= 2:
-                        variable = groups[0]
-                        value_start = offset + match.start(2)
-                        value_end = offset + match.end(2)
-                    else:
-                        variable = "Unknown"
-                        value_start = offset + match.start(0)
-                        value_end = offset + match.end(0)
-
-                    candidate = build_candidate(
-                        text,
-                        value_start,
-                        value_end,
-                        file_path,
-                        variable_name=variable,
-                    )
-
-                    key = (line_number, candidate["value"])
-
-                    if key in seen:
-                        continue
-
-                    seen.add(key)
-
-                    candidate["file"] = str(file_path)
-                    candidate["line"] = line_number
-                    findings.append(candidate)
-
-            offset += len(line)
+        return extract_secrets_from_text(text, file_path)
 
     except Exception as error:
         print(f"Could not read {file_path}: {error}")
-
-    return findings
+        return []
 
 
 def scan_repository(folder_path):
