@@ -1,6 +1,7 @@
 
 import math
 import re
+from pathlib import Path
 import pandas as pd
 
 from collections import Counter
@@ -210,7 +211,10 @@ if __name__ == "__main__":
     print("FEATURE ENGINEERING TEST")
 
     dataset_path = (
-        "data/generated/combined_dataset.csv"
+        Path(__file__).resolve().parent.parent
+        / "data"
+        / "generated"
+        / "combined_dataset.csv"
     )
 
     df = pd.read_csv(dataset_path)

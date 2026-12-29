@@ -1,9 +1,15 @@
 
+from pathlib import Path
 import pandas as pd
 
-df = pd.read_csv(
-    "data/generated/combined_dataset.csv"
+DATASET_PATH = (
+    Path(__file__).resolve().parent.parent
+    / "data"
+    / "generated"
+    / "combined_dataset.csv"
 )
+
+df = pd.read_csv(DATASET_PATH)
 
 print("\nFIRST 5 RECORDS")
 print(df.head())

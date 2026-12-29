@@ -1,13 +1,15 @@
 
 import os
 import re
+from pathlib import Path
 import joblib
 import pandas as pd
 
 from ml.features import build_features
 
 
-MODEL_PATH = "models/secret_detector.joblib"
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+MODEL_PATH = PROJECT_ROOT / "models" / "secret_detector.joblib"
 
 SUPPORTED_EXTENSIONS = {
     ".py", ".js", ".ts", ".jsx", ".tsx",
