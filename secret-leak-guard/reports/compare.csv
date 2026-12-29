@@ -1,0 +1,9 @@
+run,change,accuracy,precision,recall,f1,tn,fp,fn,tp
+patterns-only,Deterministic regex + heuristic baseline (no ML),0.7412,0.6093,0.5184,0.5602,2514,461,668,719
+logreg-word,Baseline ML: word TF-IDF (1-2) + base numeric + LogisticRegression,0.8645,0.7571,0.845,0.7986,2599,376,215,1172
+rf-word,Change classifier to RandomForest (word TF-IDF + base numeric),0.9186,0.8921,0.8464,0.8687,2833,142,213,1174
+gb-word,Change classifier to GradientBoosting (word TF-IDF + base numeric),0.8065,0.9222,0.4275,0.5842,2925,50,794,593
+logreg-char,Change TF-IDF to char n-grams (3-5) with LogisticRegression,0.8698,0.7661,0.85,0.8059,2615,360,208,1179
+logreg-char-extra,Add prefix/UUID/hex/env-var features with char TF-IDF + LogisticRegression,0.8721,0.7635,0.8659,0.8115,2603,372,186,1201
+rf-char-extra,Change classifier to RandomForest (char TF-IDF + extra features),0.8936,0.866,0.7873,0.8248,2806,169,295,1092
+gb-char-extra,Change classifier to GradientBoosting (char TF-IDF + extra features),0.8645,0.9112,0.6359,0.749,2889,86,505,882
